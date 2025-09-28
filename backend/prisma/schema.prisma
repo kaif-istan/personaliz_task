@@ -1,0 +1,90 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Actor {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  voiceId     String?  // SyncLabs voice ID
+  imageUrl    String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("actors")
+}
+
+model VideoRequest {
+  id          String   @id @default(uuid())
+  userName    String
+  userCity    String
+  userPhone   String
+  status      VideoStatus @default(PENDING)
+  
+  // SyncLabs related fields
+  synclabsJobId    String?
+  synclabsVideoUrl String?
+  
+  // WhatsApp related fields
+  whatsappMessageId String?
+  whatsappStatus     WhatsAppStatus?
+  
+  // File paths
+  originalVideoUrl   String?
+  personalizedVideoUrl String?
+  
+  // Metadata
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  completedAt DateTime?
+
+  // Relations
+  logs  VideoLog[]
+
+  @@map("video_requests")
+}
+
+model VideoLog {
+  id            String   @id @default(uuid())
+  videoRequestId String
+  level         LogLevel
+  message       String
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  // Relations
+  videoRequest VideoRequest @relation(fields: [videoRequestId], references: [id])
+
+  @@map("video_logs")
+}
+
+enum VideoStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum WhatsAppStatus {
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+  DEBUG
+}
